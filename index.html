@@ -887,7 +887,7 @@ window.importGradeTransfer=function(){
     });
     if(incoming.topicMeta&&typeof incoming.topicMeta==="object")topicMeta=Object.assign({},incoming.topicMeta,topicMeta);
     save();render();document.getElementById("grade-transfer-input").value="";
-    status.textContent="Import complete: "+newTests+" tests and "+newSubjects+" subjects added; "+skipped+" duplicate or invalid tests skipped.";
+    document.getElementById("grade-transfer-status").textContent="Import complete: "+newTests+" tests and "+newSubjects+" subjects added; "+skipped+" duplicate or invalid tests skipped.";
   }catch(e){status.textContent=e.message||"Could not import this code.";}
 };
 
