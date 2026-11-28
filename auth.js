@@ -96,12 +96,21 @@
       .select("data").eq("user_id", userId).maybeSingle();
     if (error) throw error;
     if (window.setGradeTrackerData) {
-      // Never show another account's browser-local data when this account has no cloud record yet.
-      window.setGradeTrackerData(data && data.data
-        ? data.data
-        : { subjects: [], tests: [], topicMeta: {} });
+      if (data && data.data) {
+        // An existing account's cloud data takes precedence.
+        window.setGradeTrackerData(data.data);
+      } else {
+        // First sign-in on the original no-login tracker: preserve and migrate
+        // the browser-local subjects, tests and topic progress into this account.
+        const localData = window.getGradeTrackerData
+          ? window.getGradeTrackerData()
+          : { subjects: [], tests: [], topicMeta: {} };
+        window.setGradeTrackerData(localData);
+      }
     }
     currentUserId = userId;
+    // Create the cloud record from the preserved local data on first sign-in.
+    if (!data || !data.data) window.syncGradeTrackerData();
     accountLabel.textContent = "";
     document.body.classList.add("authenticated");
   }
