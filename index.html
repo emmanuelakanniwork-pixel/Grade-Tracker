@@ -561,39 +561,9 @@ nav {
   .modal { padding: 1.4rem; }
 }
 
-/* AUTHENTICATION */
-body:not(.authenticated) .app { display: none; }
-#auth-screen { display:none; min-height:100vh; align-items:center; justify-content:center; padding:1.25rem; }
-body:not(.authenticated) #auth-screen { display:flex; }
-.auth-card { width:100%; max-width:420px; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:2rem; box-shadow:var(--shadow); }
-.auth-card h1 { font-family:'Instrument Serif',serif; font-size:2rem; margin-bottom:.35rem; }
-.auth-card p { color:var(--dim); font-size:.88rem; margin-bottom:1.25rem; }
-.auth-card input { width:100%; margin:.35rem 0 .8rem; padding:.75rem .85rem; border:1px solid var(--border); border-radius:8px; background:var(--surface2); font:inherit; }
-.auth-card button { width:100%; margin-top:.55rem; }
-.auth-divider { text-align:center; color:var(--muted); font-size:.75rem; margin:.8rem 0; }
-.auth-error { color:var(--danger); font-size:.8rem; min-height:1.2rem; margin-top:.5rem; }
-.auth-switch { border:0; background:none; color:var(--dim); text-decoration:underline; cursor:pointer; margin-top:1rem; width:100%; }
-#account-label { color:var(--muted); font-size:.72rem; margin-right:.5rem; }
-
 </style>
 </head>
 <body>
-
-<div id="auth-screen">
-  <div class="auth-card">
-    <h1>Grade Tracker</h1>
-    <p id="auth-description">Sign in to access your grades from any device.</p>
-    <form id="email-auth-form">
-      <input id="auth-email" type="email" placeholder="Email address" autocomplete="email" required>
-      <input id="auth-password" type="password" placeholder="Password (at least 6 characters)" autocomplete="current-password" minlength="6" required>
-      <button class="btn btn-primary" id="email-auth-submit" type="submit">Sign in with email</button>
-    </form>
-    <div class="auth-divider">OR</div>
-    <button class="btn btn-ghost" id="google-auth-button" type="button">Continue with Google</button>
-    <button class="auth-switch" id="auth-mode-toggle" type="button">Need an account? Sign up</button>
-    <div class="auth-error" id="auth-error" role="status" aria-live="polite"></div>
-  </div>
-</div>
 
 <div class="app">
 
@@ -601,7 +571,6 @@ body:not(.authenticated) #auth-screen { display:flex; }
   <nav>
     <div class="nav-brand">Grade Tracker <em>beta</em></div>
     <div class="nav-actions">
-      <span id="account-label"></span><button class="btn btn-ghost btn-sm" id="logout-button" type="button">Log out</button>
       <button class="btn btn-ghost btn-sm" onclick="openSubjectManager()">⚙ Subjects</button>
       <button class="btn btn-primary btn-sm" onclick="openAddTest()">+ Log test</button>
     </div>
@@ -680,8 +649,6 @@ body:not(.authenticated) #auth-screen { display:flex; }
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase.js"></script>
 <script>
 // ──────────────────────────────────────────────
 // STATE
@@ -1275,6 +1242,5 @@ window.getGradeTrackerData = function() {
 };
 render();
 </script>
-<script src="auth.js"></script>
 </body>
 </html>
