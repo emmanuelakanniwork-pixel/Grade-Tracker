@@ -832,21 +832,64 @@ function render() {
       <div class="tab ${activeTab==='overview'?'active':''}" onclick="switchTab('overview')">Overview</div>
       <div class="tab ${activeTab==='topics'?'active':''}" onclick="switchTab('topics')">Topics</div>
       <div class="tab ${activeTab==='log'?'active':''}" onclick="switchTab('log')">Test log</div>
+      <div class="tab ${activeTab==='transfer'?'active':''}" onclick="switchTab('transfer')">Transfer data</div>
     </div>
     <div class="tab-content ${activeTab==='overview'?'active':''}" id="tab-overview"></div>
     <div class="tab-content ${activeTab==='topics'?'active':''}" id="tab-topics"></div>
     <div class="tab-content ${activeTab==='log'?'active':''}" id="tab-log"></div>
+    <div class="tab-content ${activeTab==='transfer'?'active':''}" id="tab-transfer"></div>
   `;
 
   renderOverview();
   renderTopics();
   renderLog();
+  renderTransfer();
 }
 
 function switchTab(t) {
   activeTab = t;
   render();
 }
+
+function transferCode() {
+  return JSON.stringify({format:"grade-tracker-transfer",version:1,exportedAt:new Date().toISOString(),source:"Grade Tracker 1",data:{subjects,tests,topicMeta}});
+}
+function renderTransfer() {
+  const el=document.getElementById("tab-transfer");if(!el)return;
+  el.innerHTML='<div class="analytics-card wide"><div class="analytics-heading">Move your results to Grade Tracker 2</div><div class="analytics-sub">Copy your complete assessment history from this account, then paste it into the Transfer data section of Grade Tracker 2. This includes your subjects, every test, raw scores, maximum marks, dates, topics and topic progress.</div><div class="study-actions"><button class="btn btn-primary" onclick="copyGradeTransfer()">Copy all my data</button><button class="btn btn-ghost" onclick="selectGradeTransfer()">Select code to copy manually</button></div><textarea id="grade-transfer-output" readonly rows="8" style="width:100%;margin-top:1rem;padding:.8rem;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);font: .75rem monospace;overflow-wrap:anywhere"></textarea><div class="analytics-sub" style="margin-top:1rem">You can also paste a transfer code below to import records into this tracker. Existing records will be kept; duplicate tests are skipped.</div><textarea id="grade-transfer-input" rows="6" placeholder="Paste a transfer code here..." style="width:100%;padding:.8rem;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);font: .75rem monospace"></textarea><button class="btn btn-primary" style="margin-top:.6rem" onclick="importGradeTransfer()">Import and merge data</button><div id="grade-transfer-status" class="analytics-sub" aria-live="polite"></div></div>';
+  document.getElementById("grade-transfer-output").value=transferCode();
+}
+window.copyGradeTransfer=async function(){
+  const code=transferCode();
+  try{await navigator.clipboard.writeText(code);alert("Your Grade Tracker 1 data has been copied. Now sign in to Grade Tracker 2 and paste it into Transfer data.");}
+  catch(e){selectGradeTransfer();alert("The code is selected. Press Ctrl+C to copy it.");}
+};
+window.selectGradeTransfer=function(){const el=document.getElementById("grade-transfer-output");el.value=transferCode();el.focus();el.select();};
+window.importGradeTransfer=function(){
+  const status=document.getElementById("grade-transfer-status");
+  try{
+    const parsed=JSON.parse(document.getElementById("grade-transfer-input").value.trim());
+    const incoming=parsed&&parsed.data&&parsed.format==="grade-tracker-transfer"?parsed.data:(parsed&&parsed.data&&Array.isArray(parsed.data.tests)?parsed.data:parsed);
+    if(!incoming||!Array.isArray(incoming.subjects)||!Array.isArray(incoming.tests))throw new Error("That code is not a valid Grade Tracker export.");
+    const map={};let newSubjects=0,newTests=0,skipped=0;
+    incoming.subjects.forEach((source,i)=>{
+      let target=subjects.find(x=>String(x.name).trim().toLowerCase()===String(source.name||"").trim().toLowerCase());
+      if(!target){let id=String(source.id||("imported-"+Date.now()+"-"+i));while(subjects.some(x=>String(x.id)===id))id+="-copy";target={...source,id};subjects.push(target);newSubjects++;}
+      map[String(source.id)]=target.id;
+    });
+    const fp=t=>[t.subject,String(t.date||""),String(t.topic||""),Number(t.score),Number(t.max)].join("|").toLowerCase();
+    const seen=new Set(tests.map(fp));
+    incoming.tests.forEach((source,i)=>{
+      const subject=map[String(source.subject)];
+      if(!subject||!Number.isFinite(Number(source.score))||!Number.isFinite(Number(source.max))||Number(source.max)<=0){skipped++;return;}
+      const item={...source,id:Date.now()+i,subject},key=fp(item);
+      if(seen.has(key)){skipped++;return;}tests.push(item);seen.add(key);newTests++;
+    });
+    if(incoming.topicMeta&&typeof incoming.topicMeta==="object")topicMeta=Object.assign({},incoming.topicMeta,topicMeta);
+    save();render();document.getElementById("grade-transfer-input").value="";
+    status.textContent="Import complete: "+newTests+" tests and "+newSubjects+" subjects added; "+skipped+" duplicate or invalid tests skipped.";
+  }catch(e){status.textContent=e.message||"Could not import this code.";}
+};
 
 // ── OVERVIEW ────────────────────────────────
 function renderOverview() {
