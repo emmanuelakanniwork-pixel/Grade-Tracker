@@ -95,8 +95,11 @@
     const { data, error } = await sb.from("grade_tracker_data")
       .select("data").eq("user_id", userId).maybeSingle();
     if (error) throw error;
-    if (data && data.data && window.setGradeTrackerData) {
-      window.setGradeTrackerData(data.data);
+    if (window.setGradeTrackerData) {
+      // Never show another account's browser-local data when this account has no cloud record yet.
+      window.setGradeTrackerData(data && data.data
+        ? data.data
+        : { subjects: [], tests: [], topicMeta: {} });
     }
     currentUserId = userId;
     accountLabel.textContent = "";
